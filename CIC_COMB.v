@@ -1,30 +1,28 @@
-module CLK_DIVIDER (
-    input wire clk,
+module CIC_COMB #(parameter REG_WIDTH = 8)
+(
+    input wire i_clk, 
+    input wire i_sample_clk_en,
     input wire i_reset,
-    input wire [4:0] i_timebase,
-    output reg o_clk_en
+    input wire signed [REG_WIDTH-1:0] i_data,
+    output wire signed [REG_WIDTH-1:0] o_data
 );
 
-    reg [31:0] counter_reg;
-    reg [31:0] max_cnt;
+    reg signed [REG_WIDTH-1:0] in_reg;      // Input register
+    reg signed [REG_WIDTH-1:0] delay_reg;   // Delay-Line Register
+    reg signed [REG_WIDTH-1:0] out_reg;     // Output Register
 
-    always @(posedge clk) begin
-
+    always@(posedge i_clk) begin
         if (i_reset) begin
-            counter_reg <= 32'd0;
-            o_clk_en <= 1'b1;
+            delay_reg <= {REG_WIDTH{1'b0}};
+            in_reg <= {REG_WIDTH{1'b0}}; 
+            out_reg <= {REG_WIDTH{1'b0}};  
         end
-
-        else if (counter_reg >= max_cnt - 1'b1) begin
-            max_cnt <= 32'd1 << i_timebase;
-            counter_reg <= 32'd0;
-            o_clk_en <= 1'b1;
-        end
-
-        else begin
-            max_cnt <= 32'd1 << i_timebase;
-            o_clk_en <= 1'b0;
-            counter_reg <= counter_reg + 1'b1;
-        end
-    end
+        else if (i_sample_clk_en) begin        
+            in_reg <= i_data;
+            delay_reg <= in_reg;
+            out_reg <= in_reg - delay_reg;
+        end        
+    end    
+    
+    assign o_data = out_reg; 
 endmodule
